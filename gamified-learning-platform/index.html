@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STEM Quiz Challenge</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+body { 
+  font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  transition: background 0.5s ease;
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+}
+.card { 
+  background: white; 
+  padding: 20px; 
+  border-radius: 16px; 
+  box-shadow: 0 6px 15px rgba(0,0,0,0.1); 
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 20px rgba(0,0,0,0.15);
+}
+.particle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  animation: blast 0.8s ease-out forwards;
+}
+@keyframes blast {
+  0% { transform: scale(0) translate(0,0); opacity: 1; }
+  100% { transform: scale(1.5) translate(var(--x), var(--y)); opacity: 0; }
+}
+@keyframes progress-grow {
+  from { width: 0%; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes countdown {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+.hidden { 
+  display: none; 
+}
+.fade-in {
+  animation: fadeIn 0.5s ease forwards;
+}
+.btn {
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+.btn:after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.5);
+  opacity: 0;
+  border-radius: 100%;
+  transform: scale(1, 1) translate(-50%);
+  transform-origin: 50% 50%;
+}
+.btn:focus:not(:active)::after {
+  animation: ripple 1s ease-out;
+}
+@keyframes ripple {
+  0% {
+    transform: scale(0, 0);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(25, 25);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(40, 40);
+  }
+}
+.progress-bar {
+  transition: width 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.achievement-badge {
+  animation: pop 0.5s ease forwards;
+  transform-origin: center;
+}
+@keyframes pop {
+  0% { transform: scale(0); }
+  80% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+.option-btn {
+  transition: all 0.2s ease;
+}
+.option-btn:hover {
+  transform: scale(1.03);
+}
+.option-btn.correct {
+  background: linear-gradient(to right, #4ade80, #22c55e) !important;
+  color: white !important;
+}
+.option-btn.incorrect {
+  background: linear-gradient(to right, #f87171, #ef4444) !important;
+  color: white !important;
+}
+.countdown-bar {
+  height: 8px;
+  border-radius: 4px;
+  animation: countdown 10s linear forwards;
+}
+.kahoot-card {
+  background: rgba(255, 255, 255, 0.8); /* Semi-transparent for video background */
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+.quiz-option {
+  font-size: 1.2rem;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  margin-right: 15px;
+  color: white;
+}
+.puzzle-grid {
+  display: grid;
+  gap: 10px;
+  margin: 20px auto;
+  max-width: 300px;
+}
+.tictactoe-cell {
+  width: 80px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: bold;
+  background-color: #e5e7eb;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tictactoe-cell:hover {
+  background-color: #d1d5db;
+}
+.tictactoe-cell.x {
+  color: #3b82f6;
+}
+.tictactoe-cell.o {
+  color: #ef4444;
+}
+.sequence-item {
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.sequence-item:hover {
+  background-color: #e0e7ff;
+}
+.code-line {
+  font-family: monospace;
+  background-color: #1f2937;
+  color: #10b981;
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin: 8px 0;
+}
+#loginVideo {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  z-index: -1;
+}
+#loginPage {
+  position: relative;
+  z-index: 1;
+}
+</style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 md:p-6">
+
+<video id="loginVideo" autoplay loop muted playsinline>
+  <source src="background.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+
+<div id="loginPage" class="flex flex-col items-center justify-center w-full max-w-md fade-in relative">
+  <div class="kahoot-card p-8 w-full text-center">
+    <h2 class="text-4xl font-extrabold text-purple-600 mb-2 flex justify-center items-center">
+      <i class="fas fa-brain mr-3"></i> STEM Quiz Challenge
+    </h2>
+    <p class="text-gray-600 mb-6">Learn STEM subjects through interactive games and challenges</p>
+    
+    <div class="mb-6 relative">
+      <i class="fas fa-user absolute left-3 top-3.5 text-gray-400"></i>
+      <input id="username" placeholder="Enter your username" class="pl-10 p-3 rounded-lg w-full text-gray-700 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-400"/>
+    </div>
+    
+    <button onclick="login()" class="btn bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg w-full flex items-center justify-center text-lg">
+      <i class="fas fa-sign-in-alt mr-2"></i> Enter Game
+    </button>
+    
+    <p class="text-sm text-gray-500 mt-4">Demo: Enter any username to begin</p>
+  </div>
+</div>
+
+<div id="mainApp" class="hidden w-full max-w-4xl card relative p-4 md:p-6">
+
+  <div class="flex justify-between items-center mb-6">
+    <div class="flex items-center">
+      <div class="w-12 h-12 rounded-full mr-3 bg-purple-600 flex items-center justify-center text-white font-bold text-xl">
+        <span id="userInitial">U</span>
+      </div>
+      <div>
+        <h3 id="userWelcome" class="font-semibold text-gray-800">Welcome!</h3>
+        <div class="flex items-center">
+          <span id="xp" class="text-sm font-semibold text-green-600"><i class="fas fa-star mr-1"></i> XP: 0</span>
+          <span class="mx-2 text-gray-300">|</span>
+          <span id="badges" class="text-sm font-semibold text-yellow-500"><i class="fas fa-medal mr-1"></i> Badges: 0</span>
+          <span class="mx-2 text-gray-300">|</span>
+          <span id="streak" class="text-sm font-semibold text-blue-600"><i class="fas fa-fire mr-1"></i> Streak: 0</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="flex space-x-2">
+      <button onclick="showSection('subjectSelection')" class="btn bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg flex items-center">
+        <i class="fas fa-book mr-2"></i> Subjects
+      </button>
+      <button onclick="showSection('puzzleSelection')" class="btn bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg flex items-center">
+        <i class="fas fa-puzzle-piece mr-2"></i> Puzzles
+      </button>
+      <button id="leaderboardBtn" onclick="showAndBuildLeaderboard()" class="btn bg-yellow-500 hover:bg-yellow-600 text-white py-2 px-4 rounded-lg flex items-center">
+        <i class="fas fa-trophy mr-2"></i> Leaderboard
+      </button>
+      <button onclick="logout()" class="btn bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-lg flex items-center">
+        <i class="fas fa-sign-out-alt"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="subjectSelection" class="text-center space-y-4 card fade-in">
+    <h3 class="text-2xl font-bold mb-4 text-gray-800 flex items-center justify-center">
+      <i class="fas fa-book-open mr-2 text-purple-500"></i> Select Subject
+    </h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <button class="btn bg-purple-600 hover:bg-purple-700 text-white py-5 rounded-lg flex flex-col items-center justify-center transition-all duration-300 transform hover:-translate-y-1" onclick="selectSubject('Math')">
+        <i class="fas fa-calculator text-4xl mb-2"></i>
+        <span class="font-bold text-xl">Math</span>
+        <span class="text-sm opacity-80 mt-1">Equations, Geometry, Algebra</span>
+      </button>
+      <button class="btn bg-blue-500 hover:bg-blue-600 text-white py-5 rounded-lg flex flex-col items-center justify-center transition-all duration-300 transform hover:-translate-y-1" onclick="selectSubject('Science')">
+        <i class="fas fa-flask text-4xl mb-2"></i>
+        <span class="font-bold text-xl">Science</span>
+        <span class="text-sm opacity-80 mt-1">Biology, Chemistry, Physics</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="puzzleSelection" class="text-center space-y-4 hidden card fade-in">
+    <h3 class="text-2xl font-bold mb-4 text-gray-800 flex items-center justify-center">
+      <i class="fas fa-puzzle-piece mr-2 text-green-500"></i> Select Puzzle Type
+    </h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <button class="btn bg-green-600 hover:bg-green-700 text-white py-5 rounded-lg flex flex-col items-center justify-center transition-all duration-300 transform hover:-translate-y-1" onclick="selectPuzzle('math')">
+        <i class="fas fa-calculator text-4xl mb-2"></i>
+        <span class="font-bold text-xl">Math Puzzles</span>
+        <span class="text-sm opacity-80 mt-1">Numbers & Equations</span>
+      </button>
+      <button class="btn bg-indigo-600 hover:bg-indigo-700 text-white py-5 rounded-lg flex flex-col items-center justify-center transition-all duration-300 transform hover:-translate-y-1" onclick="selectPuzzle('logic')">
+        <i class="fas fa-brain text-4xl mb-2"></i>
+        <span class="font-bold text-xl">Logic Puzzles</span>
+        <span class="text-sm opacity-80 mt-1">Patterns & Sequences</span>
+      </button>
+      <button class="btn bg-amber-600 hover:bg-amber-700 text-white py-5 rounded-lg flex flex-col items-center justify-center transition-all duration-300 transform hover:-translate-y-1" onclick="selectPuzzle('tictactoe')">
+        <i class="fas fa-times-circle text-4xl mb-2"></i>
+        <span class="font-bold text-xl">Tic-Tac-Toe</span>
+        <span class="text-sm opacity-80 mt-1">Classic XOX Game</span>
+      </button>
+      <button class="btn bg-teal-600 hover:bg-teal-700 text-white py-5 rounded-lg flex flex-col items-center justify-center transition-all duration-300 transform hover:-translate-y-1" onclick="selectPuzzle('sequence')">
+        <i class="fas fa-sort-amount-down text-4xl mb-2"></i>
+        <span class="font-bold text-xl">Sequence Puzzles</span>
+        <span class="text-sm opacity-80 mt-1">Ordering & Patterns</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="puzzleContainer" class="mt-6 hidden card fade-in">
+    <div class="flex justify-between items-center mb-4">
+      <h3 id="puzzleTitle" class="text-xl font-bold text-gray-800">Puzzle Title</h3>
+      <div class="flex items-center space-x-4">
+        <span id="puzzleProgress" class="text-sm text-gray-600">1/3 Puzzles</span>
+      </div>
+    </div>
+    
+    <div id="puzzleContent" class="mb-6"></div>
+    
+    <div class="flex justify-between items-center">
+      <button onclick="showSection('puzzleSelection')" class="btn bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg">
+        <i class="fas fa-arrow-left mr-2"></i> Back to Puzzles
+      </button>
+      <button id="checkPuzzleBtn" onclick="checkPuzzle()" class="btn bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg">
+        <i class="fas fa-check mr-2"></i> Check Answer
+      </button>
+      <button id="nextPuzzleBtn" onclick="nextPuzzle()" class="btn bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg hidden">
+        Next Puzzle <i class="fas fa-arrow-right ml-2"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="gradeSelection" class="text-center space-y-4 hidden card fade-in">
+    <h3 class="text-2xl font-bold mb-4 text-gray-800 flex items-center justify-center">
+      <i class="fas fa-graduation-cap mr-2 text-purple-500"></i> Select Grade Level
+    </h3>
+    <div class="grid grid-cols-2 gap-4">
+      <button class="btn bg-purple-600 hover:bg-purple-700 text-white py-4 rounded-lg flex items-center justify-center text-lg font-bold" onclick="selectGrade(6)">
+        <i class="fas fa-1 mr-2"></i> 6th Grade
+      </button>
+      <button class="btn bg-purple-600 hover:bg-purple-700 text-white py-4 rounded-lg flex items-center justify-center text-lg font-bold" onclick="selectGrade(7)">
+        <i class="fas fa-2 mr-2"></i> 7th Grade
+      </button>
+    </div>
+    <button onclick="showSection('subjectSelection')" class="btn bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg mt-4">
+      <i class="fas fa-arrow-left mr-2"></i> Back to Subjects
+    </button>
+  </div>
+
+  <div id="lessonContainer" class="mt-6 hidden card fade-in">
+    <div class="flex justify-between items-center mb-4">
+      <h3 id="lessonTitle" class="text-xl font-bold text-gray-800">Lesson Title</h3>
+      <div class="flex items-center space-x-4">
+        <span id="lessonProgress" class="text-sm text-gray-600">1/4 Lessons</span>
+      </div>
+    </div>
+    
+    <div class="w-full bg-gray-200 rounded-full h-5 mb-6 relative">
+      <div id="progressBar" class="progress-bar bg-green-500 h-5 rounded-full text-xs text-white flex items-center justify-center transition-all duration-500" style="width:0%">
+        <span class="absolute right-2 text-white">0%</span>
+      </div>
+    </div>
+    
+    <div id="lessonContent" class="mb-6"></div>
+    
+    <div class="flex flex-wrap gap-3 justify-between items-center">
+      <div id="completionButtons">
+        <button class="btn bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg flex items-center" onclick="markLessonComplete()">
+          <i class="fas fa-check-circle mr-2"></i> Mark Complete
+        </button>
+        <button class="btn bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg flex items-center ml-2" onclick="startQuiz()">
+          <i class="fas fa-play-circle mr-2"></i> Start Quiz
+        </button>
+      </div>
+      
+      <div id="nextLessonButton" class="hidden">
+        <button onclick="moveToNextLesson()" class="btn bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg flex items-center">
+          Next Lesson <i class="fas fa-arrow-right ml-2"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="quizContainer" class="mt-6 hidden card fade-in">
+    <div class="flex justify-between items-center mb-4">
+      <div class="flex items-center">
+        <i class="fas fa-question-circle text-purple-600 text-xl mr-2"></i>
+        <h3 class="text-xl font-bold" id="quizQuestion"></h3>
+      </div>
+      <div class="flex items-center space-x-4">
+        <span id="timer" class="bg-purple-600 text-white px-3 py-1 rounded-full font-bold text-lg">10</span>
+        <span id="streakDisplay" class="text-sm font-semibold text-blue-600"><i class="fas fa-fire mr-1"></i> Streak: 0</span>
+      </div>
+    </div>
+    
+    <div class="w-full bg-gray-200 rounded-full h-2 mb-6">
+      <div id="countdownBar" class="countdown-bar bg-purple-600"></div>
+    </div>
+    
+    <div class="bg-purple-100 p-4 rounded-lg mb-4">
+      <p class="text-sm text-purple-800"><i class="fas fa-lightbulb mr-2"></i> Select the correct answer before time runs out to earn bonus points and build your streak!</p>
+    </div>
+    
+    <div id="quizOptions" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    
+    <div class="mt-6 pt-4 border-t border-gray-200">
+      <button onclick="showSection('lessonContainer')" class="btn bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg">
+        <i class="fas fa-arrow-left mr-2"></i> Back to Lesson
+      </button>
+    </div>
+  </div>
+
+  <div id="quizResult" class="hidden mt-6 card text-center fade-in">
+    <i id="resultIcon" class="fas fa-check-circle text-6xl text-green-500 mb-4"></i>
+    <h3 id="resultTitle" class="text-2xl font-bold mb-2">Correct!</h3>
+    <p id="resultMessage" class="text-gray-700 mb-2">You earned 15 points!</p>
+    <p id="streakMessage" class="text-blue-600 font-semibold mb-4"><i class="fas fa-fire mr-1"></i> Current Streak: 0</p>
+    <div class="flex justify-center space-x-4">
+      <button onclick="showSection('lessonContainer')" class="btn bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg">
+        <i class="fas fa-book mr-2"></i> Back to Lesson
+      </button>
+      <button onclick="continueQuiz()" class="btn bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg">
+        Continue <i class="fas fa-arrow-right ml-2"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="leaderboardSection" class="hidden mt-6 card fade-in">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-2xl font-bold text-center flex items-center justify-center">
+        <i class="fas fa-trophy mr-2 text-yellow-500"></i> Leaderboard
+      </h3>
+      <button onclick="showSection('subjectSelection')" class="btn bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg">
+        <i class="fas fa-home mr-1"></i> Home
+      </button>
+    </div>
+    
+    <div class="overflow-x-auto">
+      <table class="w-full table-auto border-collapse">
+        <thead>
+          <tr class="bg-gray-100">
+            <th class="border px-4 py-2">Rank</th>
+            <th class="border px-4 py-2">Username</th>
+            <th class="border px-4 py-2">XP</th>
+            <th class="border px-4 py-2">Badges</th>
+            <th class="border px-4 py-2">Progress</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="achievementToast" class="fixed top-4 right-4 bg-yellow-500 text-white px-4 py-3 rounded-lg shadow-lg hidden transform transition-all duration-500 translate-x-64">
+    <div class="flex items-center">
+      <i class="fas fa-medal text-xl mr-2"></i>
+      <div>
+        <p class="font-bold">Achievement Unlocked!</p>
+        <p id="achievementText" class="text-sm">Earned a new badge</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="notificationToast" class="fixed bottom-4 right-4 bg-red-500 text-white px-4 py-3 rounded-lg shadow-lg hidden transform transition-all duration-500 translate-x-64">
+    <div class="flex items-center">
+      <i class="fas fa-exclamation-circle text-xl mr-2"></i>
+      <div>
+        <p id="notificationText" class="text-sm">Notification message</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Enhanced syllabus with more content
+const syllabus = {
+  Math: {
+    6: [
+      {lesson: "Fractions", content: "Fractions represent parts of a whole. They consist of a numerator (top number) and a denominator (bottom number). For example, 3/4 means three out of four equal parts."},
+      {lesson: "Decimals", content: "Decimals are numbers with a decimal point that separates the whole number part from the fractional part. For example, 2.75 means two whole units and seventy-five hundredths."},
+      {lesson: "Basic Geometry", content: "Geometry studies shapes, sizes, and properties of space. Basic concepts include points, lines, angles, and two-dimensional shapes like triangles, circles, and quadrilaterals."}
+    ],
+    7: [
+      {lesson: "Algebra Basics", content: "Algebra uses symbols (usually letters) to represent numbers in equations and formulas. These symbols are called variables. For example, in x + 5 = 12, x is the variable."},
+      {lesson: "Geometry Basics", content: "Geometry at this level introduces three-dimensional shapes, the Pythagorean theorem, and more complex calculations involving area, volume, and surface area."},
+      {lesson: "Ratios and Proportions", content: "A ratio shows the relative sizes of two or more values. A proportion is an equation that states that two ratios are equal. For example, 3/4 = 6/8 is a proportion."}
+    ]
+  },
+  Science: {
+    6: [
+      {lesson: "Photosynthesis", content: "Photosynthesis is the process by which plants use sunlight, water, and carbon dioxide to create oxygen and energy in the form of sugar. This process is essential for life on Earth."},
+      {lesson: "Gravity", content: "Gravity is the force that attracts objects with mass toward each other. On Earth, gravity gives weight to physical objects and causes the tides in the oceans."},
+      {lesson: "Cells", content: "Cells are the basic building blocks of all living things. They have various structures called organelles that perform specific functions necessary for life."}
+    ],
+    7: [
+      {lesson: "Atoms", content: "Atoms are the smallest units of matter that retain all the chemical properties of an element. They consist of protons, neutrons, and electrons."},
+      {lesson: "Simple Machines", content: "Simple machines are basic mechanical devices that change the direction or magnitude of a force. They include levers, pulleys, wedges, inclined planes, screws, and wheels."},
+      {lesson: "Ecosystems", content: "An ecosystem includes all the living organisms and the physical environment with which they interact. Energy flows and nutrient cycling connect these components."}
+    ]
+  }
+};
+
+// Quiz questions database with unique questions for each lesson
+const quizQuestions = {
+  "Math": {
+    "Fractions": [
+      {
+        question: "What does the numerator represent in a fraction?",
+        options: [
+          "The total number of parts",
+          "The number of selected parts",
+          "The value of the whole",
+          "The decimal equivalent"
+        ],
+        correct: 1
+      },
+      {
+        question: "Which fraction is equivalent to 0.5?",
+        options: ["1/4", "1/2", "3/4", "2/3"],
+        correct: 1
+      }
+    ],
+    "Decimals": [
+      {
+        question: "How would you write ¾ as a decimal?",
+        options: ["0.25", "0.5", "0.75", "1.25"],
+        correct: 2
+      },
+      {
+        question: "What is 0.6 + 0.27?",
+        options: ["0.77", "0.87", "0.67", "0.97"],
+        correct: 1
+      }
+    ],
+    "Basic Geometry": [
+      {
+        question: "What is the sum of angles in a triangle?",
+        options: ["90 degrees", "180 degrees", "270 degrees", "360 degrees"],
+        correct: 1
+      },
+      {
+        question: "What shape has four equal sides and four right angles?",
+        options: ["Rectangle", "Triangle", "Square", "Pentagon"],
+        correct: 2
+      }
+    ],
+    "Algebra Basics": [
+      {
+        question: "If x + 5 = 12, what is the value of x?",
+        options: ["5", "7", "12", "17"],
+        correct: 1
+      },
+      {
+        question: "What is the solution to 2x - 4 = 10?",
+        options: ["3", "7", "5", "8"],
+        correct: 1
+      }
+    ],
+    "Geometry Basics": [
+      {
+        question: "What is the Pythagorean theorem used for?",
+        options: [
+          "Finding the area of a circle",
+          "Solving for a side in a right triangle",
+          "Calculating volume",
+          "Measuring angles"
+        ],
+        correct: 1
+      },
+      {
+        question: "What is the formula for the area of a cube's surface?",
+        options: ["6a²", "a³", "4πr²", "2πr"],
+        correct: 0
+      }
+    ],
+    "Ratios and Proportions": [
+      {
+        question: "If 2:3 = 4:x, what is x?",
+        options: ["6", "5", "8", "3"],
+        correct: 0
+      },
+      {
+        question: "What is the ratio of 12 to 18 in simplest form?",
+        options: ["2:3", "3:4", "1:2", "4:5"],
+        correct: 0
+      }
+    ]
+  },
+  "Science": {
+    "Photosynthesis": [
+      {
+        question: "What is the primary energy source for photosynthesis?",
+        options: ["Water", "Sunlight", "Carbon dioxide", "Soil nutrients"],
+        correct: 1
+      },
+      {
+        question: "What gas is produced during photosynthesis?",
+        options: ["Nitrogen", "Oxygen", "Carbon monoxide", "Hydrogen"],
+        correct: 1
+      }
+    ],
+    "Gravity": [
+      {
+        question: "Who formulated the law of universal gravitation?",
+        options: ["Albert Einstein", "Isaac Newton", "Galileo Galilei", "Nikola Tesla"],
+        correct: 1
+      },
+      {
+        question: "What does gravity cause on Earth?",
+        options: ["Tides", "Wind", "Earthquakes", "Volcanoes"],
+        correct: 0
+      }
+    ],
+    "Cells": [
+      {
+        question: "What is the function of the nucleus in a cell?",
+        options: [
+          "Energy production",
+          "Stores genetic information",
+          "Protein synthesis",
+          "Waste removal"
+        ],
+        correct: 1
+      },
+      {
+        question: "Which organelle is known as the powerhouse of the cell?",
+        options: ["Ribosome", "Mitochondrion", "Golgi apparatus", "Lysosome"],
+        correct: 1
+      }
+    ],
+    "Atoms": [
+      {
+        question: "What is the charge of a proton?",
+        options: ["Neutral", "Negative", "Positive", "Variable"],
+        correct: 2
+      },
+      {
+        question: "What particles are found in the nucleus of an atom?",
+        options: [
+          "Electrons and neutrons",
+          "Protons and electrons",
+          "Protons and neutrons",
+          "Electrons only"
+        ],
+        correct: 2
+      }
+    ],
+    "Simple Machines": [
+      {
+        question: "Which simple machine is a ramp?",
+        options: ["Lever", "Pulley", "Inclined plane", "Wheel and axle"],
+        correct: 2
+      },
+      {
+        question: "What does a pulley do?",
+        options: [
+          "Cuts materials",
+          "Changes direction of force",
+          "Increases speed",
+          "Reduces friction"
+        ],
+        correct: 1
+      }
+    ],
+    "Ecosystems": [
+      {
+        question: "What is the role of decomposers in an ecosystem?",
+        options: [
+          "Produce energy",
+          "Break down dead matter",
+          "Consume plants",
+          "Regulate temperature"
+        ],
+        correct: 1
+      },
+      {
+        question: "What flows through an ecosystem via food chains?",
+        options: ["Water", "Energy", "Oxygen", "Soil"],
+        correct: 1
+      }
+    ]
+  }
+};
+
+// Puzzle database
+const puzzles = {
+  math: [
+    {
+      title: "Number Sequence",
+      question: "What number comes next in this sequence?",
+      problem: "2, 4, 6, 8, ?",
+      answer: "10",
+      type: "input"
+    },
+    {
+      title: "Math Riddle",
+      question: "I am an odd number. Take away a letter and I become even. What number am I?",
+      problem: "Think carefully about the spelling of numbers!",
+      answer: "7",
+      type: "input"
+    },
+    {
+      title: "Simple Equation",
+      question: "Solve for x:",
+      problem: "2x + 5 = 15",
+      answer: "5",
+      type: "input"
+    }
+  ],
+  logic: [
+    {
+      title: "Pattern Recognition",
+      question: "What comes next in this pattern?",
+      problem: "△, □, ○, △, □, ○, ?",
+      answer: "△",
+      type: "input"
+    },
+    {
+      title: "Logic Puzzle",
+      question: "If all Bloops are Razzies and all Razzies are Lazzies, are all Bloops definitely Lazzies?",
+      problem: "Answer with 'yes' or 'no'",
+      answer: "yes",
+      type: "input"
+    }
+  ],
+  tictactoe: [
+    {
+      title: "Tic-Tac-Toe Challenge",
+      question: "Play a game of Tic-Tac-Toe against the computer. Try to win or draw!",
+      problem: "tictactoe",
+      answer: "play",
+      type: "tictactoe"
+    }
+  ],
+  sequence: [
+    {
+      title: "Number Ordering",
+      question: "Arrange these numbers from smallest to largest:",
+      problem: "15, 5, 10, 0, 20",
+      answer: "0,5,10,15,20",
+      type: "sequence"
+    },
+    {
+      title: "Planet Order",
+      question: "Arrange the planets in order from the Sun:",
+      problem: "Mars, Earth, Venus, Mercury",
+      answer: "Mercury,Venus,Earth,Mars",
+      type: "sequence"
+    }
+  ]
+};
+
+let selectedSubject = '', selectedGrade = 0, currentLessonIndex = 0, xp = 0, badges = 0;
+let currentQuizQuestion = 0;
+let timerInterval;
+let quizScore = 0;
+let streak = 0;
+let currentPuzzleType = '';
+let currentPuzzleIndex = 0;
+let puzzleScore = 0;
+let tictactoeBoard = ['', '', '', '', '', '', '', '', ''];
+let currentPlayer = 'X';
+let gameActive = true;
+
+// Login function with enhanced UX
+function login() {
+  const user = document.getElementById("username").value.trim();
+  if (!user) { 
+    showNotification("Please enter a username", "error");
+    return; 
+  }
+  
+  localStorage.setItem("currentUser", user);
+  if (!localStorage.getItem(user)) { 
+    localStorage.setItem(user, JSON.stringify({xp: 0, badges: 0})); 
+  }
+  
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("mainApp").classList.remove("hidden");
+  
+  const userData = JSON.parse(localStorage.getItem(user));
+  xp = userData.xp; 
+  badges = userData.badges;
+  
+  document.getElementById("xp").innerHTML = `<i class="fas fa-star mr-1"></i> XP: ${xp}`;
+  document.getElementById("badges").innerHTML = `<i class="fas fa-medal mr-1"></i> Badges: ${badges}`;
+  document.getElementById("streak").innerHTML = `<i class="fas fa-fire mr-1"></i> Streak: ${streak}`;
+  document.getElementById("userWelcome").innerText = `Welcome, ${user}!`;
+  document.getElementById("userInitial").innerText = user.charAt(0).toUpperCase();
+  
+  // Apply background gradient after login
+  updateBackground();
+}
+
+// Update background based on time of day (only for mainApp)
+function updateBackground() {
+  if (!document.getElementById("loginPage").classList.contains("hidden")) {
+    // Login page uses video, no gradient
+    document.body.className = 'min-h-screen flex items-center justify-center p-4 md:p-6';
+    return;
+  }
+  const hour = new Date().getHours();
+  const body = document.body;
+  
+  if (hour >= 6 && hour < 12) {
+    // Morning
+    body.className = 'bg-gradient-to-br from-yellow-400 to-orange-500 min-h-screen flex items-center justify-center p-4 md:p-6';
+  } else if (hour >= 12 && hour < 18) {
+    // Afternoon
+    body.className = 'bg-gradient-to-br from-purple-500 to-blue-600 min-h-screen flex items-center justify-center p-4 md:p-6';
+  } else {
+    // Evening/Night
+    body.className = 'bg-gradient-to-br from-blue-800 to-purple-900 min-h-screen flex items-center justify-center p-4 md:p-6';
+  }
+}
+
+// Logout function
+function logout() {
+  localStorage.removeItem("currentUser");
+  document.getElementById("mainApp").classList.add("hidden");
+  document.getElementById("loginPage").classList.remove("hidden");
+  document.getElementById("username").value = "";
+  streak = 0;
+  updateStreakDisplay();
+  // Reset to video background
+  document.body.className = 'min-h-screen flex items-center justify-center p-4 md:p-6';
+}
+
+// Navigation
+function showSection(id) {
+  ["subjectSelection", "gradeSelection", "lessonContainer", "quizContainer", "quizResult", "leaderboardSection", "puzzleSelection", "puzzleContainer"].forEach(s => {
+    document.getElementById(s).classList.add("hidden");
+  });
+  document.getElementById(id).classList.remove("hidden");
+  updateBackground(); // Update background when navigating
+}
+
+// Subject/Grade selection
+function selectSubject(subject) { 
+  selectedSubject = subject; 
+  streak = 0;
+  updateStreakDisplay();
+  showSection('gradeSelection'); 
+}
+
+function selectGrade(grade) { 
+  selectedGrade = grade; 
+  currentLessonIndex = 0; 
+  streak = 0;
+  updateStreakDisplay();
+  loadLesson(); 
+  showSection('lessonContainer'); 
+}
+
+// Update streak display
+function updateStreakDisplay() {
+  document.getElementById("streak").innerHTML = `<i class="fas fa-fire mr-1"></i> Streak: ${streak}`;
+  if (document.getElementById("streakDisplay")) {
+    document.getElementById("streakDisplay").innerHTML = `<i class="fas fa-fire mr-1"></i> Streak: ${streak}`;
+  }
+  if (document.getElementById("streakMessage")) {
+    document.getElementById("streakMessage").innerHTML = `<i class="fas fa-fire mr-1"></i> Current Streak: ${streak}`;
+  }
+}
+
+// Puzzle selection
+function selectPuzzle(type) {
+  currentPuzzleType = type;
+  currentPuzzleIndex = 0;
+  loadPuzzle();
+  showSection('puzzleContainer');
+}
+
+// Load lesson
+function loadLesson() {
+  const lessons = syllabus[selectedSubject][selectedGrade];
+  const lesson = lessons[currentLessonIndex];
+  document.getElementById("lessonTitle").innerText = lesson.lesson;
+  document.getElementById("lessonContent").innerText = lesson.content;
+  document.getElementById("lessonProgress").innerText = `${currentLessonIndex + 1}/${lessons.length} Lessons`;
+  document.getElementById("progressBar").style.width = `${((currentLessonIndex + 1) / lessons.length) * 100}%`;
+  document.getElementById("progressBar").firstElementChild.innerText = `${Math.round(((currentLessonIndex + 1) / lessons.length) * 100)}%`;
+}
+
+// Mark lesson complete
+function markLessonComplete() {
+  xp += 10;
+  updateUserData();
+  document.getElementById("completionButtons").classList.add("hidden");
+  document.getElementById("nextLessonButton").classList.remove("hidden");
+  showAchievement("Lesson Completed", "You earned 10 XP!");
+}
+
+// Update user data
+function updateUserData() {
+  const user = localStorage.getItem("currentUser");
+  localStorage.setItem(user, JSON.stringify({xp, badges}));
+  document.getElementById("xp").innerHTML = `<i class="fas fa-star mr-1"></i> XP: ${xp}`;
+  document.getElementById("badges").innerHTML = `<i class="fas fa-medal mr-1"></i> Badges: ${badges}`;
+  updateStreakDisplay();
+}
+
+// Move to next lesson
+function moveToNextLesson() {
+  const lessons = syllabus[selectedSubject][selectedGrade];
+  currentLessonIndex++;
+  if (currentLessonIndex < lessons.length) {
+    loadLesson();
+    document.getElementById("completionButtons").classList.remove("hidden");
+    document.getElementById("nextLessonButton").classList.add("hidden");
+  } else {
+    // Start quiz for the last lesson
+    currentLessonIndex--;
+    showAchievement("All Lessons Completed", "Starting final quiz!");
+    startQuiz();
+  }
+}
+
+// Start quiz
+function startQuiz() {
+  currentQuizQuestion = 0;
+  quizScore = 0;
+  streak = 0;
+  updateStreakDisplay();
+  loadQuizQuestion();
+  showSection('quizContainer');
+}
+
+// Load quiz question
+function loadQuizQuestion() {
+  const lessons = syllabus[selectedSubject][selectedGrade];
+  const lesson = lessons[currentLessonIndex].lesson;
+  const question = quizQuestions[selectedSubject][lesson]?.[currentQuizQuestion];
+  
+  if (!question) {
+    showQuizResult();
+    return;
+  }
+  
+  document.getElementById("quizQuestion").innerText = question.question;
+  const optionsContainer = document.getElementById("quizOptions");
+  optionsContainer.innerHTML = "";
+  
+  question.options.forEach((option, index) => {
+    const button = document.createElement("button");
+    button.className = `option-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold py-3 px-5 rounded-lg flex items-center w-full`;
+    button.innerHTML = `
+      <span class="quiz-option bg-${['purple', 'blue', 'green', 'yellow'][index]}-600">${String.fromCharCode(65 + index)}</span>
+      ${option}
+    `;
+    button.onclick = () => selectQuizAnswer(index, question.correct);
+    optionsContainer.appendChild(button);
+  });
+  
+  startTimer();
+}
+
+// Start timer
+function startTimer() {
+  let timeLeft = 10;
+  document.getElementById("timer").innerText = timeLeft;
+  document.getElementById("countdownBar").style.animation = 'none';
+  document.getElementById("countdownBar").offsetHeight; // Trigger reflow
+  document.getElementById("countdownBar").style.animation = 'countdown 10s linear forwards';
+  
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById("timer").innerText = timeLeft;
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      selectQuizAnswer(-1, quizQuestions[selectedSubject][syllabus[selectedSubject][selectedGrade][currentLessonIndex].lesson][currentQuizQuestion].correct);
+    }
+  }, 1000);
+}
+
+// Select quiz answer
+function selectQuizAnswer(selected, correct) {
+  clearInterval(timerInterval);
+  const buttons = document.getElementsByClassName("option-btn");
+  for (let btn of buttons) {
+    btn.disabled = true;
+  }
+  
+  let bonusXP = 0;
+  if (selected === correct) {
+    streak++;
+    quizScore += 15;
+    if (streak === 3) {
+      bonusXP = 10;
+      showAchievement("Streak Milestone!", "3 correct answers in a row! +10 Bonus XP");
+    } else if (streak === 5) {
+      bonusXP = 20;
+      showAchievement("Streak Milestone!", "5 correct answers in a row! +20 Bonus XP");
+    } else if (streak >= 10) {
+      bonusXP = 50;
+      showAchievement("Epic Streak!", "10+ correct answers in a row! +50 Bonus XP");
+    }
+    xp += 15 + bonusXP;
+    showQuizResult(true);
+  } else {
+    streak = 0;
+    if (selected !== -1) {
+      buttons[selected].classList.add("incorrect");
+    }
+    buttons[correct].classList.add("correct");
+    showQuizResult(false);
+  }
+  updateStreakDisplay();
+}
+
+// Show quiz result
+function showQuizResult(correct) {
+  showSection('quizResult');
+  const resultIcon = document.getElementById("resultIcon");
+  const resultTitle = document.getElementById("resultTitle");
+  const resultMessage = document.getElementById("resultMessage");
+  
+  if (correct) {
+    resultIcon.className = "fas fa-check-circle text-6xl text-green-500 mb-4";
+    resultTitle.innerText = "Correct!";
+    resultMessage.innerText = `You earned 15 points! Total: ${quizScore}`;
+    xp += 15;
+    updateUserData();
+  } else {
+    resultIcon.className = "fas fa-times-circle text-6xl text-red-500 mb-4";
+    resultTitle.innerText = "Incorrect";
+    resultMessage.innerText = `No points earned. Total: ${quizScore}`;
+  }
+  document.getElementById("streakMessage").innerHTML = `<i class="fas fa-fire mr-1"></i> Current Streak: ${streak}`;
+}
+
+// Continue quiz
+function continueQuiz() {
+  currentQuizQuestion++;
+  const lessons = syllabus[selectedSubject][selectedGrade];
+  const lesson = lessons[currentLessonIndex].lesson;
+  
+  if (quizQuestions[selectedSubject][lesson]?.[currentQuizQuestion]) {
+    loadQuizQuestion();
+    showSection('quizContainer');
+  } else {
+    if (currentLessonIndex + 1 >= lessons.length) {
+      showAchievement("Subject Completed", `You earned ${quizScore} XP! Streak: ${streak}`);
+      showAndBuildLeaderboard();
+    } else {
+      showAchievement("Quiz Completed", `You earned ${quizScore} XP! Streak: ${streak}`);
+      showSection('lessonContainer');
+    }
+  }
+}
+
+// Load puzzle
+function loadPuzzle() {
+  const puzzle = puzzles[currentPuzzleType][currentPuzzleIndex];
+  const totalPuzzles = puzzles[currentPuzzleType].length;
+  
+  document.getElementById("puzzleTitle").innerText = `Puzzle ${currentPuzzleIndex + 1}: ${puzzle.title}`;
+  document.getElementById("puzzleProgress").innerText = `${currentPuzzleIndex + 1}/${totalPuzzles} Puzzles`;
+  
+  const puzzleContent = document.getElementById("puzzleContent");
+  puzzleContent.innerHTML = "";
+  
+  const questionEl = document.createElement("h4");
+  questionEl.className = "text-lg font-semibold mb-4 text-gray-800";
+  questionEl.innerText = puzzle.question;
+  puzzleContent.appendChild(questionEl);
+  
+  if (puzzle.type === "input") {
+    const problemEl = document.createElement("div");
+    problemEl.className = "text-2xl font-bold mb-6 text-center text-purple-700";
+    problemEl.innerText = puzzle.problem;
+    puzzleContent.appendChild(problemEl);
+    
+    const inputEl = document.createElement("input");
+    inputEl.type = "text";
+    inputEl.id = "puzzleAnswer";
+    inputEl.className = "border border-gray-300 rounded-lg p-3 text-center text-xl w-full max-w-xs mx-auto block";
+    inputEl.placeholder = "Your answer";
+    puzzleContent.appendChild(inputEl);
+  } 
+  else if (puzzle.type === "tictactoe") {
+    const container = document.createElement("div");
+    container.className = "text-center";
+    
+    const statusEl = document.createElement("div");
+    statusEl.id = "tictactoeStatus";
+    statusEl.className = "text-lg font-semibold mb-4";
+    statusEl.innerText = "Your turn (X)";
+    container.appendChild(statusEl);
+    
+    const gridEl = document.createElement("div");
+    gridEl.id = "tictactoeGrid";
+    gridEl.className = "puzzle-grid grid-cols-3 mx-auto";
+    
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement("div");
+      cell.className = "tictactoe-cell";
+      cell.dataset.index = i;
+      cell.addEventListener('click', () => handleTicTacToeClick(i));
+      gridEl.appendChild(cell);
+    }
+    
+    container.appendChild(gridEl);
+    puzzleContent.appendChild(container);
+    
+    tictactoeBoard = ['', '', '', '', '', '', '', '', ''];
+    currentPlayer = 'X';
+    gameActive = true;
+    document.getElementById("checkPuzzleBtn").classList.remove("hidden");
+    document.getElementById("nextPuzzleBtn").classList.add("hidden");
+  } 
+  else if (puzzle.type === "sequence") {
+    const items = puzzle.problem.split(",");
+    const container = document.createElement("div");
+    container.className = "flex flex-wrap gap-3 justify-center";
+    
+    items.forEach((item, index) => {
+      const div = document.createElement("div");
+      div.className = "sequence-item";
+      div.innerText = item.trim();
+      div.draggable = true;
+      div.dataset.index = index;
+      div.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("text/plain", index);
+      });
+      div.addEventListener("dragover", (e) => e.preventDefault());
+      div.addEventListener("drop", (e) => {
+        e.preventDefault();
+        const draggedIndex = e.dataTransfer.getData("text");
+        const targetIndex = div.dataset.index;
+        const temp = items[draggedIndex];
+        items[draggedIndex] = items[targetIndex];
+        items[targetIndex] = temp;
+        container.innerHTML = "";
+        items.forEach((item, i) => {
+          const newDiv = document.createElement("div");
+          newDiv.className = "sequence-item";
+          newDiv.innerText = item.trim();
+          newDiv.draggable = true;
+          newDiv.dataset.index = i;
+          newDiv.addEventListener("dragstart", (e) => {
+            e.dataTransfer.setData("text/plain", i);
+          });
+          newDiv.addEventListener("dragover", (e) => e.preventDefault());
+          newDiv.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const di = e.dataTransfer.getData("text");
+            const ti = newDiv.dataset.index;
+            const temp = items[di];
+            items[di] = items[ti];
+            items[ti] = temp;
+            container.innerHTML = "";
+            items.forEach((it, j) => {
+              const d = document.createElement("div");
+              d.className = "sequence-item";
+              d.innerText = it.trim();
+              d.draggable = true;
+              d.dataset.index = j;
+              d.addEventListener("dragstart", (e) => {
+                e.dataTransfer.setData("text/plain", j);
+              });
+              d.addEventListener("dragover", (e) => e.preventDefault());
+              d.addEventListener("drop", (e) => {
+                e.preventDefault();
+                const di = e.dataTransfer.getData("text");
+                const ti = d.dataset.index;
+                const temp = items[di];
+                items[di] = items[ti];
+                items[ti] = temp;
+                container.innerHTML = "";
+                items.forEach((it, k) => {
+                  const d = document.createElement("div");
+                  d.className = "sequence-item";
+                  d.innerText = it.trim();
+                  d.draggable = true;
+                  d.dataset.index = k;
+                  d.addEventListener("dragstart", (e) => {
+                    e.dataTransfer.setData("text/plain", k);
+                  });
+                  d.addEventListener("dragover", (e) => e.preventDefault());
+                  d.addEventListener("drop", (e) => {
+                    e.preventDefault();
+                  });
+                  container.appendChild(d);
+                });
+              });
+              container.appendChild(d);
+            });
+          });
+          container.appendChild(newDiv);
+        });
+      });
+      container.appendChild(div);
+    });
+    puzzleContent.appendChild(container);
+  }
+}
+
+// Check puzzle answer
+function checkPuzzle() {
+  const puzzle = puzzles[currentPuzzleType][currentPuzzleIndex];
+  
+  if (puzzle.type === "input") {
+    const answer = document.getElementById("puzzleAnswer").value.trim();
+    if (answer === puzzle.answer) {
+      puzzleScore += 10;
+      xp += 10;
+      updateUserData();
+      showAchievement("Correct!", "You earned 10 XP!");
+      document.getElementById("checkPuzzleBtn").classList.add("hidden");
+      document.getElementById("nextPuzzleBtn").classList.remove("hidden");
+    } else {
+      showNotification("Incorrect answer, try again!", "error");
+    }
+  } else if (puzzle.type === "tictactoe") {
+    const result = checkTicTacToeWinner();
+    if (result === 'X') {
+      puzzleScore += 10;
+      xp += 10;
+      updateUserData();
+      showAchievement("You Won!", "You earned 10 XP!");
+      document.getElementById("checkPuzzleBtn").classList.add("hidden");
+      document.getElementById("nextPuzzleBtn").classList.remove("hidden");
+    } else if (result === 'O') {
+      showNotification("Bot Won! Try again!", "error");
+      resetTicTacToe();
+    } else if (result === 'draw') {
+      puzzleScore += 5;
+      xp += 5;
+      updateUserData();
+      showAchievement("It's a Draw!", "You earned 5 XP!");
+      document.getElementById("checkPuzzleBtn").classList.add("hidden");
+      document.getElementById("nextPuzzleBtn").classList.remove("hidden");
+    } else {
+      showNotification("Game still in progress!", "error");
+    }
+  } else if (puzzle.type === "sequence") {
+    const items = Array.from(document.getElementById("puzzleContent").querySelectorAll(".sequence-item")).map(item => item.innerText.trim());
+    if (items.join(",") === puzzle.answer) {
+      puzzleScore += 10;
+      xp += 10;
+      updateUserData();
+      showAchievement("Correct!", "You earned 10 XP!");
+      document.getElementById("checkPuzzleBtn").classList.add("hidden");
+      document.getElementById("nextPuzzleBtn").classList.remove("hidden");
+    } else {
+      showNotification("Incorrect sequence, try again!", "error");
+    }
+  }
+}
+
+// Next puzzle
+function nextPuzzle() {
+  currentPuzzleIndex++;
+  if (currentPuzzleIndex < puzzles[currentPuzzleType].length) {
+    loadPuzzle();
+    document.getElementById("checkPuzzleBtn").classList.remove("hidden");
+    document.getElementById("nextPuzzleBtn").classList.add("hidden");
+  } else {
+    showAchievement("Puzzle Set Completed", `You earned ${puzzleScore} XP!`);
+    showSection('puzzleSelection');
+  }
+}
+
+// Show achievement
+function showAchievement(title, message) {
+  const toast = document.getElementById("achievementToast");
+  document.getElementById("achievementText").innerText = message;
+  toast.classList.remove("hidden", "translate-x-64");
+  setTimeout(() => {
+    toast.classList.add("translate-x-64");
+    setTimeout(() => toast.classList.add("hidden"), 500);
+  }, 3000);
+}
+
+// Show notification
+function showNotification(message, type) {
+  const toast = document.getElementById("notificationToast");
+  document.getElementById("notificationText").innerText = message;
+  toast.className = `fixed bottom-4 right-4 ${type === "error" ? "bg-red-500" : "bg-green-500"} text-white px-4 py-3 rounded-lg shadow-lg transform transition-all duration-500`;
+  toast.classList.remove("hidden", "translate-x-64");
+  setTimeout(() => {
+    toast.classList.add("translate-x-64");
+    setTimeout(() => toast.classList.add("hidden"), 500);
+  }, 3000);
+}
+
+// Show and build leaderboard
+function showAndBuildLeaderboard() {
+  showSection('leaderboardSection');
+  const leaderboardBody = document.getElementById("leaderboardBody");
+  leaderboardBody.innerHTML = "";
+  
+  const users = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key !== "currentUser") {
+      const data = JSON.parse(localStorage.getItem(key));
+      users.push({ username: key, xp: data.xp, badges: data.badges });
+    }
+  }
+  
+  users.sort((a, b) => b.xp - a.xp);
+  
+  users.forEach((user, index) => {
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td class="border px-4 py-2">${index + 1}</td>
+      <td class="border px-4 py-2">${user.username}</td>
+      <td class="border px-4 py-2">${user.xp}</td>
+      <td class="border px-4 py-2">${user.badges}</td>
+      <td class="border px-4 py-2">${Math.round((user.xp / 100) * 100)}%</td>
+    `;
+    leaderboardBody.appendChild(row);
+  });
+}
+
+// Tic-Tac-Toe logic
+function handleTicTacToeClick(index) {
+  if (!gameActive || tictactoeBoard[index] !== '') return;
+
+  // Player's move
+  tictactoeBoard[index] = currentPlayer;
+  const cell = document.querySelector(`#tictactoeGrid .tictactoe-cell[data-index="${index}"]`);
+  cell.innerText = currentPlayer;
+  cell.classList.add(currentPlayer.toLowerCase());
+
+  const result = checkTicTacToeWinner();
+  if (result) {
+    gameActive = false;
+    document.getElementById("tictactoeStatus").innerText = result === 'X' ? "You Win!" : result === 'O' ? "Bot Wins!" : "It's a Draw!";
+    return;
+  }
+
+  // Bot's move
+  currentPlayer = 'O';
+  document.getElementById("tictactoeStatus").innerText = "Bot's turn (O)";
+  setTimeout(makeBotMove, 500);
+}
+
+function makeBotMove() {
+  const winCombos = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+    [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+    [0, 4, 8], [2, 4, 6] // Diagonals
+  ];
+
+  for (let combo of winCombos) {
+    const [a, b, c] = combo;
+    if (tictactoeBoard[a] === 'O' && tictactoeBoard[b] === 'O' && tictactoeBoard[c] === '') {
+      return makeMove(c);
+    }
+    if (tictactoeBoard[a] === 'O' && tictactoeBoard[c] === 'O' && tictactoeBoard[b] === '') {
+      return makeMove(b);
+    }
+    if (tictactoeBoard[b] === 'O' && tictactoeBoard[c] === 'O' && tictactoeBoard[a] === '') {
+      return makeMove(a);
+    }
+  }
+
+  for (let combo of winCombos) {
+    const [a, b, c] = combo;
+    if (tictactoeBoard[a] === 'X' && tictactoeBoard[b] === 'X' && tictactoeBoard[c] === '') {
+      return makeMove(c);
+    }
+    if (tictactoeBoard[a] === 'X' && tictactoeBoard[c] === 'X' && tictactoeBoard[b] === '') {
+      return makeMove(b);
+    }
+    if (tictactoeBoard[b] === 'X' && tictactoeBoard[c] === 'X' && tictactoeBoard[a] === '') {
+      return makeMove(a);
+    }
+  }
+
+  if (tictactoeBoard[4] === '') {
+    return makeMove(4);
+  }
+
+  const corners = [0, 2, 6, 8];
+  const availableCorners = corners.filter(i => tictactoeBoard[i] === '');
+  if (availableCorners.length > 0) {
+    const randomCorner = availableCorners[Math.floor(Math.random() * availableCorners.length)];
+    return makeMove(randomCorner);
+  }
+
+  const available = tictactoeBoard.reduce((acc, val, idx) => val === '' ? [...acc, idx] : acc, []);
+  if (available.length > 0) {
+    const randomMove = available[Math.floor(Math.random() * available.length)];
+    return makeMove(randomMove);
+  }
+}
+
+function makeMove(index) {
+  tictactoeBoard[index] = 'O';
+  const cell = document.querySelector(`#tictactoeGrid .tictactoe-cell[data-index="${index}"]`);
+  cell.innerText = 'O';
+  cell.classList.add('o');
+  
+  const result = checkTicTacToeWinner();
+  if (result) {
+    gameActive = false;
+    document.getElementById("tictactoeStatus").innerText = result === 'X' ? "You Win!" : result === 'O' ? "Bot Wins!" : "It's a Draw!";
+  } else {
+    currentPlayer = 'X';
+    document.getElementById("tictactoeStatus").innerText = "Your turn (X)";
+  }
+}
+
+function checkTicTacToeWinner() {
+  const winCombos = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+    [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+    [0, 4, 8], [2, 4, 6] // Diagonals
+  ];
+
+  for (let combo of winCombos) {
+    const [a, b, c] = combo;
+    if (tictactoeBoard[a] && tictactoeBoard[a] === tictactoeBoard[b] && tictactoeBoard[b] === tictactoeBoard[c]) {
+      return tictactoeBoard[a];
+    }
+  }
+
+  if (!tictactoeBoard.includes('')) {
+    return 'draw';
+  }
+
+  return null;
+}
+
+function resetTicTacToe() {
+  tictactoeBoard = ['', '', '', '', '', '', '', '', ''];
+  currentPlayer = 'X';
+  gameActive = true;
+  document.getElementById("tictactoeStatus").innerText = "Your turn (X)";
+  const cells = document.querySelectorAll("#tictactoeGrid .tictactoe-cell");
+  cells.forEach(cell => {
+    cell.innerText = '';
+    cell.classList.remove('x', 'o');
+  });
+  document.getElementById("checkPuzzleBtn").classList.remove("hidden");
+  document.getElementById("nextPuzzleBtn").classList.add("hidden");
+}
+</script>
+</body>
+</html>
